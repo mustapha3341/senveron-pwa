@@ -1,0 +1,18 @@
+:root{--navy:#0f2d52;--green:#10b981;--ink:#171c20;--line:#dfe3e9;--soft:#f0f4fa}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
+main{max-width:480px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 16px 96px}
+h1{font-size:24px}h2{font-size:18px}a{color:var(--navy)}
+form,label{display:flex;flex-direction:column;gap:8px}form{gap:16px;margin-bottom:16px}
+input{font:inherit;padding:12px;border:1px solid var(--line);border-radius:4px}
+input[role=switch]{width:22px;height:22px;accent-color:var(--green)}
+button{font:inherit;font-weight:500;width:100%;padding:12px;border:0;border-radius:4px;background:var(--green);color:var(--navy)}
+.row{display:flex;flex-direction:row;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.hero{background:var(--navy);color:#fff;padding:20px;border-radius:8px;display:grid;gap:4px}.hero strong{font-size:40px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.stats>div{background:var(--soft);padding:16px;border-radius:8px}.stats b{display:block;font-size:22px}
+.tile{background:var(--soft);padding:32px 8px}
+.chips{display:flex;gap:8px;margin-bottom:12px;text-transform:capitalize}.chips button{background:var(--soft)}.chips [aria-pressed=true]{background:var(--green)}
+article{display:grid;gap:4px;padding:16px;margin-bottom:12px;border-radius:8px;background:var(--soft);border-left:4px solid var(--green)}
+article.critical{border-color:#dc2626}article.warning{border-color:#d97706}
+.welcome{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;background:var(--navy);color:#fff;max-width:none;padding-bottom:32px}.welcome h1{font-size:36px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:var(--navy);padding:16px 4px calc(16px + env(safe-area-inset-bottom))}
+nav a{color:#fff;text-decoration:none;font-size:13px;text-transform:capitalize}nav a[aria-current]{color:var(--green)}
