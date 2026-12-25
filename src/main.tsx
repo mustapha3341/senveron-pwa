@@ -1,169 +1,117 @@
-import { useEffect, useRef, useState, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import * as data from './data';
-import './styles.css';
-import Home from './Home';
-import { Devices, Detail, Row } from './Devices';
+import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useNavigate } from '@tanstack/react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import type { User } from '@netlify/identity';
 import { Auth, Welcome } from './Auth';
-import { getUser, handleAuthCallback, logout, onAuthChange, type User } from '@netlify/identity';
-import { requestWorkspace, type Workspace } from './workspace';
+import { AddPage, AlertsPage, Dashboard, DevicePage, DevicesPage, HistoryPage, HomePage, ProfilePage, SchedulesPage } from './Dashboard';
+import { completeLogin, getSession, initializeSession, queryClient, watchSession } from './session';
+import './styles.css';
 
-const go = (to: string) => { location.hash = to; };
-const Page = ({ title, children }: { title: string; children: ReactNode }) => <main><h1>{title}</h1>{children}</main>;
-const Toggle = ({ label, on, flip, disabled }: { label: string; on: boolean; flip: () => void; disabled: boolean }) => (
-  <label className="row"><span>{label}</span><input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={flip} /></label>
-);
-
-function App() {
-  const [route, setRoute] = useState(location.hash.slice(1));
-  const [user, setUser] = useState<User | null>();
-  const [authError, setAuthError] = useState('');
-  const [reset, setReset] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const unsubscribe = onAuthChange((event, account) => {
-      if (event === 'recovery') setReset(true);
-      setUser(account);
-    });
-    async function initialize() {
-      try {
-        const callback = await handleAuthCallback();
-        const account = callback?.user ?? await getUser();
-        if (!active) return;
-        setUser(account);
-        if (callback?.type === 'recovery') setReset(true);
-        else if (callback?.user) go('home');
-        else if (callback) go('login');
-      } catch {
-        if (!active) return;
-        setAuthError('This account link could not be opened. Sign in or request a new link.');
-        setUser(null);
-        go('login');
-      }
-    }
-    void initialize();
-    return () => { active = false; unsubscribe(); };
-  }, []);
-
-  useEffect(() => {
-    const changeRoute = () => setRoute(location.hash.slice(1));
-    addEventListener('hashchange', changeRoute);
-    return () => removeEventListener('hashchange', changeRoute);
-  }, []);
-
-  const onLogin = (account: User) => {
-    setUser(account);
-    setReset(false);
-    setAuthError('');
-    go('home');
-  };
-
-  if (user === undefined) return <p role="status">Checking your session…</p>;
-  if (reset && user && route !== 'login' && route !== 'recover') {
-    return <Auth key="reset" reset onLogin={onLogin} />;
+function AuthScreen({ mode }: { mode: 'login' | 'signup' | 'recover' | 'reset' }) {
+  const navigate = useNavigate();
+  const { message } = getSession();
+  function onLogin(user: User) {
+    completeLogin(user);
+    void navigate({ to: '/home', replace: true });
   }
-  if (!user || reset) {
-    if (!route) return <Welcome />;
-    return <>
-      {authError && <p role="alert">{authError}</p>}
-      <Auth key={route} signup={route === 'signup'} recovery={route === 'recover'} onLogin={onLogin} />
-    </>;
-  }
-  return <Dashboard key={user.id} user={user} route={route} />;
+
+  return <>
+    {mode === 'login' && message && <p role="alert">{message}</p>}
+    <Auth signup={mode === 'signup'} recovery={mode === 'recover'} reset={mode === 'reset'} onLogin={onLogin} />
+  </>;
 }
 
-function Dashboard({ user, route }: { user: User; route: string }) {
-  const [workspace, setWorkspace] = useState<Workspace>();
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const pending = useRef(false);
-  const [saving, setSaving] = useState(false);
-  const [filter, setFilter] = useState('all');
-  useEffect(() => {
-    const controller = new AbortController();
-    requestWorkspace(undefined, controller.signal).then(setWorkspace).catch((failure: Error) => {
-      if (!controller.signal.aborted) setError(failure.message);
-    });
-    return () => controller.abort();
-  }, [attempt]);
+const rootRoute = createRootRoute({
+  component: Outlet,
+  notFoundComponent: () => <main><h1>Page not found</h1><Link to="/">Go to the start page</Link></main>,
+});
 
-  const navigation = (
-    <nav className="tabs">{[['home','Home'],['devices','Devices'],['alerts','Alerts'],['history','History'],['profile','Me']].map(([n,l]) => <a key={n} href={'#'+n} aria-current={(route===n)?'page':undefined}><img src={`/figma/${n==='profile'?'me':n}.svg`} width="24" height="24" alt="" />{l}</a>)}</nav>
-  );
-
-  const profile = <Page title="My profile">
-      <p>{user.name || user.email}</p>
-      <a className="row" href="#schedules">Schedules</a>
-      <button className="row" onClick={() => void logout().then(() => go('login')).catch(() => setError('Could not complete logout.'))}>Log out</button>
-    </Page>;
-
-  if (!workspace) {
-    const workspaceStatus = error ? <>
-      <p role="alert">{error}</p>
-      <button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Try again</button>
-    </> : <p role="status">Loading your workspace…</p>;
-
-    return <>
-      {route === 'profile' ? <>{profile}{error && <p role="alert">{error}</p>}</> : <Home devices={[]} workspaceStatus={workspaceStatus} />}
-      {navigation}
-    </>;
-  }
-
-  const { devices, days } = workspace;
-  const save = async (update: Partial<Workspace>, nextRoute?: string) => {
-    if (pending.current) return;
-    pending.current = true;
-    setSaving(true);
-    setError('');
-    try {
-      setWorkspace(await requestWorkspace({ ...workspace, ...update }));
-      if (nextRoute) go(nextRoute);
-    } catch (failure) {
-      setError((failure as Error).message);
-    } finally {
-      pending.current = false;
-      setSaving(false);
-    }
-  };
-
-  const flip = (id: number) => void save({
-    devices: devices.map(device => device.id === id ? { ...device, on: !device.on } : device),
-  });
-  const list = devices.map(d => <Row key={d.id} d={d} disabled={saving} flip={() => flip(d.id)} />);
-  const add = (name: string) => void save({
-    devices: [...devices, { id: Math.max(0, ...devices.map(device => device.id)) + 1, name, on: true }],
-  }, 'devices');
-
-  const screens: Record<string, ReactNode> = {
-    home: <Home devices={list} />,
-    history: <Page title="History"><p>No history yet</p></Page>,
-    devices: <Devices devices={devices} rows={list} />,
-    add: <Page title="Add a device">
-      {devices.length >= 200 && <p>You’ve reached the 200-device limit.</p>}
-      <div className="stats">{data.deviceNames.map(n => <button className="tile" key={n} disabled={saving || devices.length >= 200} onClick={() => add(n)}>{n}</button>)}</div>
-    </Page>,
-    alerts: <Page title="Alerts">
-      <div className="chips">{['all', 'critical', 'warning', 'ok'].map(t => <button key={t} aria-pressed={filter === t} onClick={() => setFilter(t)}>{t}</button>)}</div>
-      {data.alerts.filter(a => filter === 'all' || a.tone === filter).map(a => <article key={a.id} className={a.tone}><b>{a.device}</b><span>{a.text}</span></article>)}
-    </Page>,
-    schedules: <Page title="Schedules">
-      {data.days.map(d => <Toggle key={d} label={d} disabled={saving} on={days.includes(d)} flip={() => void save({ days: days.includes(d) ? days.filter(x => x !== d) : [...days, d] })} />)}
-    </Page>,
-    profile,
-  };
-  const current = devices.find(d => 'device-' + d.id === route);
-  return (<>
-    {saving && <p role="status">Saving your settings…</p>}
-    {error && <p role="alert">{error} <button onClick={() => {
-      setWorkspace(undefined);
-      setError('');
-      setAttempt(attempt + 1);
-    }}>Reload workspace</button></p>}
-    {current ? <Detail d={current} disabled={saving} flip={() => flip(current.id)} /> : screens[route] ?? screens.home}
-    {navigation}
-  </>);
+function requireGuest() {
+  const { user, recovery } = getSession();
+  if (recovery) throw redirect({ to: '/reset-password', replace: true });
+  if (user) throw redirect({ to: '/home', replace: true });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const welcomeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', beforeLoad: requireGuest, component: Welcome });
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute, path: 'login', beforeLoad: requireGuest, component: () => <AuthScreen mode="login" />,
+});
+const signupRoute = createRoute({
+  getParentRoute: () => rootRoute, path: 'signup', beforeLoad: requireGuest, component: () => <AuthScreen mode="signup" />,
+});
+const recoverRoute = createRoute({
+  getParentRoute: () => rootRoute, path: 'recover', beforeLoad: requireGuest, component: () => <AuthScreen mode="recover" />,
+});
+const resetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'reset-password',
+  beforeLoad: () => {
+    const { user, recovery } = getSession();
+    if (!user) throw redirect({ to: '/login', replace: true });
+    if (!recovery) throw redirect({ to: '/home', replace: true });
+  },
+  component: () => <AuthScreen mode="reset" />,
+});
+
+const dashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'dashboard',
+  beforeLoad: () => {
+    const { user, recovery } = getSession();
+    if (!user) throw redirect({ to: '/login', replace: true });
+    if (recovery) throw redirect({ to: '/reset-password', replace: true });
+    return { user };
+  },
+  component: function DashboardLayout() {
+    const { user } = dashboardRoute.useRouteContext();
+    return <Dashboard key={user.id} user={user} />;
+  },
+});
+
+const dashboardParent = () => dashboardRoute;
+const homeRoute = createRoute({ getParentRoute: dashboardParent, path: 'home', component: HomePage });
+const devicesRoute = createRoute({ getParentRoute: dashboardParent, path: 'devices', component: DevicesPage });
+const deviceRoute = createRoute({
+  getParentRoute: dashboardParent,
+  path: 'devices/$deviceId',
+  component: function DeviceDetail() {
+    const { deviceId } = deviceRoute.useParams();
+    return <DevicePage deviceId={deviceId} />;
+  },
+});
+const addRoute = createRoute({ getParentRoute: dashboardParent, path: 'add', component: AddPage });
+const alertsRoute = createRoute({ getParentRoute: dashboardParent, path: 'alerts', component: AlertsPage });
+const historyRoute = createRoute({ getParentRoute: dashboardParent, path: 'history', component: HistoryPage });
+const profileRoute = createRoute({ getParentRoute: dashboardParent, path: 'profile', component: ProfilePage });
+const schedulesRoute = createRoute({ getParentRoute: dashboardParent, path: 'schedules', component: SchedulesPage });
+
+const routeTree = rootRoute.addChildren([
+  welcomeRoute, loginRoute, signupRoute, recoverRoute, resetRoute,
+  dashboardRoute.addChildren([homeRoute, devicesRoute, deviceRoute, addRoute, alertsRoute, historyRoute, profileRoute, schedulesRoute]),
+]);
+const router = createRouter({ routeTree });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+function legacyPath() {
+  const page = location.hash.slice(1);
+  if (/^(home|devices|add|alerts|history|profile|schedules|login|signup|recover)$/.test(page)) return '/' + page;
+  const device = /^device-(\d+)$/.exec(page);
+  if (device) return '/devices/' + device[1];
+}
+
+async function start() {
+  const root = createRoot(document.getElementById('root')!);
+  root.render(<p role="status">Checking your session…</p>);
+  const destination = await initializeSession() ?? legacyPath();
+  if (destination) router.history.replace(destination);
+  watchSession(() => { void router.invalidate(); });
+  root.render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
+}
+
+void start();
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js');
