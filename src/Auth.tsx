@@ -1,7 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+<<<<<<< HEAD
 import { login, signup as createAccount, requestPasswordRecovery, updateUser, type User } from '@netlify/identity';
+=======
+import { useNavigate } from '@tanstack/react-router';
+import { login, signup as register_ } from '@netlify/identity';
+>>>>>>> 665de2f (add router,forms and netlify)
 import './auth.css';
 
 export function Welcome() {
@@ -28,6 +33,7 @@ export function Auth({ signup, recovery, reset, onLogin }: {
   onLogin: (user: User) => void;
 }) {
   const [show, setShow] = useState(false);
+<<<<<<< HEAD
   const { register, handleSubmit, formState: { isSubmitting } } = useForm<AuthValues>();
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -63,6 +69,24 @@ export function Auth({ signup, recovery, reset, onLogin }: {
   };
   return (
     <form className="auth" onSubmit={handleSubmit(submit)}>
+=======
+  const keys = (signup ? Object.keys(fields) : ['email', 'password']) as (keyof typeof fields)[];
+  const navigate = useNavigate();
+  const [message, setMessage] = useState('');
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Record<string, string>>();
+  const submit = handleSubmit(async v => {
+    setMessage('');
+    try {
+      const user = signup
+        ? await register_(v.email, v.password, { full_name: `${v.first} ${v.last}`, phone: v.phone })
+        : await login(v.email, v.password);
+      if (!user.emailVerified) return setMessage('Check your email to confirm your account.');
+      navigate({ to: '/home' });
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Something went wrong'); }
+  });
+  return (
+    <form className="auth" onSubmit={submit} noValidate>
+>>>>>>> 665de2f (add router,forms and netlify)
       <span className="brand"><img src="/figma/logo.png" alt="Senveron" /></span>
       <h1>{signup ? 'Create Your Account' : reset ? 'Choose a new password' : recovery ? 'Reset your password' : 'Welcome Back'}</h1>
       {keys.map(k => {
@@ -70,13 +94,22 @@ export function Auth({ signup, recovery, reset, onLogin }: {
         return (
           <label key={k}>{label}
             <span className="field">
+<<<<<<< HEAD
               <input required {...register(k)} maxLength={k === 'password' ? 72 : 254} minLength={k === 'password' && (signup || reset) ? 8 : undefined} autoComplete={k === 'password' ? (signup || reset ? 'new-password' : 'current-password') : undefined} type={k === 'password' && show ? 'text' : type} placeholder={hint} />
+=======
+              <input type={k === 'password' && show ? 'text' : type} placeholder={hint} aria-invalid={!!errors[k]}
+                {...register(k, { required: `${label} is required`,
+                  ...(k === 'email' && { pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email' } }),
+                  ...(k === 'password' && signup && { minLength: { value: 8, message: 'Use at least 8 characters' } }) })} />
+>>>>>>> 665de2f (add router,forms and netlify)
               {k === 'password' && <button type="button" aria-label="Show password" aria-pressed={show} onClick={() => setShow(!show)}><img src="/figma/eye.svg" alt="" /></button>}
             </span>
+            {errors[k] && <small role="alert">{errors[k]?.message}</small>}
           </label>
         );
       })}
       {signup
+<<<<<<< HEAD
         ? <label className="agree"><input type="checkbox" required {...register('agree')} />I agree to the Terms & Conditions</label>
         : !recovery && !reset && <Link className="forgot" to="/recover">Forgotten Password?</Link>}
       {error && <p role="alert">{error}</p>}
@@ -84,6 +117,15 @@ export function Auth({ signup, recovery, reset, onLogin }: {
       <footer>
         <button className="cta" disabled={isSubmitting}>{signup ? 'Sign Up' : reset ? 'Update password' : recovery ? 'Send reset link' : 'Log In'}</button>
         {recovery ? <p><Link to="/login">Back to login</Link></p> : !reset && <p>{signup ? 'Already have an account? ' : 'Don’t have an account? '}<Link to={signup ? '/login' : '/signup'}>{signup ? 'Log In' : 'Sign Up'}</Link></p>}
+=======
+        ? <label className="agree"><input type="checkbox" {...register('agree', { required: true })} />I agree to the Terms & Conditions</label>
+        : <span className="forgot">Forgotten Password?</span>}
+      {errors.agree && <small role="alert">Please accept the terms</small>}
+      {message && <p role="alert">{message}</p>}
+      <footer>
+        <button className="cta" disabled={isSubmitting}>{signup ? 'Sign Up' : 'Log In'}</button>
+        <p>{signup ? 'Already have an account? ' : 'Don’t have an account? '}<Link to={signup ? '/login' : '/signup'}>{signup ? 'Log In' : 'Sign Up'}</Link></p>
+>>>>>>> 665de2f (add router,forms and netlify)
       </footer>
     </form>
   );

@@ -26,6 +26,7 @@ export default function Home({ devices }: { devices?: ReactNode[] }) {
           <div key={icon}><small>{label}</small><p><Icon n={icon} /><span>{value} <em>{unit}</em></span></p></div>
         ))}
       </div>
+<<<<<<< HEAD
       {devices && <>
         <div className="title"><h2>Devices</h2><Link to="/devices">View All</Link></div>
         {devices.length ? devices : (
@@ -33,6 +34,13 @@ export default function Home({ devices }: { devices?: ReactNode[] }) {
         )}
         <Link className="fab" to="/add" aria-label="Add a device"><Icon n="plus" /></Link>
       </>}
+=======
+      <div className="title"><h2>Devices</h2><Link to="/devices">View All</Link></div>
+      {devices.length ? devices : (
+        <div className="empty"><Icon n="antenna" s={32} /><p>No devices connected yet</p><small>Start adding your first smart system</small><Link to="/add">Connect Device</Link></div>
+      )}
+      <Link className="fab" to="/add" aria-label="Add a device"><Icon n="plus" /></Link>
+>>>>>>> 665de2f (add router,forms and netlify)
     </div>
   );
 }

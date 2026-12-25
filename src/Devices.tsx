@@ -7,8 +7,13 @@ export function Row({ d, flip, disabled }: { d: Device; flip: () => void; disabl
   return (
     <div className={d.on ? 'device on' : 'device'}>
       {img('devices')}
+<<<<<<< HEAD
       <Link to="/devices/$deviceId" params={{ deviceId: String(d.id) }}><b>{d.name}</b><span><i />{d.on ? 'Online' : 'Offline'}</span><em>{d.on ? '466w' : '- w'}</em></Link>
       <input className="sw" type="checkbox" role="switch" aria-label={d.name} checked={d.on} disabled={disabled} onChange={flip} />
+=======
+      <Link to={'/devices/' + d.id}><b>{d.name}</b><span><i />{d.on ? 'Online' : 'Offline'}</span><em>{d.on ? '466w' : '- w'}</em></Link>
+      <input className="sw" type="checkbox" role="switch" aria-label={d.name} checked={d.on} onChange={flip} />
+>>>>>>> 665de2f (add router,forms and netlify)
     </div>
   );
 }
@@ -46,8 +51,14 @@ export function Detail({ d, flip, disabled }: { d: Device; flip: () => void; dis
         <div className="plot"><ul>{['80 kW', '50 kW', '20 kW', '10 kW', '0 kW'].map(x => <li key={x}>{x}</li>)}</ul><img src="/figma/chart.svg" alt="Energy usage by year" /></div>
         <p>{[2016, 2017, 2018, 2019, 2020].map(y => <span key={y}>{y}</span>)}</p>
       </section>
+<<<<<<< HEAD
       <Link className="link" to="/schedules">{img('schedule')}<div><b>Schedules</b><small>2 active schedules</small></div>{img('next')}</Link>
       <Link className="link" to="/devices/$deviceId" params={{ deviceId: String(d.id) }}>{img('schedule')}<div><b>Device Information</b><small>Wifi</small></div>{img('next')}</Link>
+=======
+      {[['Schedules', '2 active schedules', '/schedules'], ['Device Information', 'Wifi', '/devices/' + d.id]].map(([t, s, h]) => (
+        <Link className="link" key={t} to={h}>{img('schedule')}<div><b>{t}</b><small>{s}</small></div>{img('next')}</Link>
+      ))}
+>>>>>>> 665de2f (add router,forms and netlify)
     </div>
   );
 }

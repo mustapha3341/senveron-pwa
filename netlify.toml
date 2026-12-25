@@ -1,4 +1,14 @@
+<<<<<<< HEAD
 [dev]
   framework = "#custom"
   command = "npm run dev -- --strictPort"
   targetPort = 5173
+=======
+[build]
+  command = "npm run build"
+  publish = "dist"
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+>>>>>>> 665de2f (add router,forms and netlify)
