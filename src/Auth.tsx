@@ -49,7 +49,7 @@ export function Auth({ signup, recovery, reset, onLogin }: {
           phone: String(form.get('phone') ?? '').trim(),
         });
         if (user.confirmedAt) onLogin(user);
-        else setNotice('Check your email to confirm your account, then log in.');
+        else setNotice('Check your email and open the confirmation link to go to your dashboard.');
       } else {
         onLogin(await login(email, password));
       }

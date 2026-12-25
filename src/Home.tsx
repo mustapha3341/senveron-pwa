@@ -4,7 +4,7 @@ import './home.css';
 const Icon = ({ n, s = 24 }: { n: string; s?: number }) => <img src={`/figma/${n}.svg`} width={s} height={s} alt="" />;
 const stats = [['energy', 'energy', '--', 'KwH'], ['power', 'power', '--', 'W'], ['Current', 'current', '2.03', 'A'], ['VOLATAGE', 'voltage', '229.7', 'V']];
 
-export default function Home({ devices }: { devices: ReactNode[] }) {
+export default function Home({ devices, workspaceStatus }: { devices: ReactNode[]; workspaceStatus?: ReactNode }) {
   return (
     <div className="h">
       <header><span className="logo"><img src="/figma/logo.png" alt="Senveron" /></span><a className="bell" href="#alerts" aria-label="Alerts"><Icon n="bell" /></a></header>
@@ -26,9 +26,9 @@ export default function Home({ devices }: { devices: ReactNode[] }) {
         ))}
       </div>
       <div className="title"><h2>Devices</h2><a href="#devices">View All</a></div>
-      {devices.length ? devices : (
+      {workspaceStatus ?? (devices.length ? devices : (
         <div className="empty"><Icon n="antenna" s={32} /><p>No devices connected yet</p><small>Start adding your first smart system</small><a href="#add">Connect Device</a></div>
-      )}
+      ))}
       <a className="fab" href="#add" aria-label="Add a device"><Icon n="plus" /></a>
     </div>
   );

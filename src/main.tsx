@@ -88,14 +88,27 @@ function Dashboard({ user, route }: { user: User; route: string }) {
     return () => controller.abort();
   }, [attempt]);
 
-  if (!workspace) return <main>
-    {error ? <>
+  const navigation = (
+    <nav className="tabs">{[['home','Home'],['devices','Devices'],['alerts','Alerts'],['history','History'],['profile','Me']].map(([n,l]) => <a key={n} href={'#'+n} aria-current={(route===n)?'page':undefined}><img src={`/figma/${n==='profile'?'me':n}.svg`} width="24" height="24" alt="" />{l}</a>)}</nav>
+  );
+
+  const profile = <Page title="My profile">
+      <p>{user.name || user.email}</p>
+      <a className="row" href="#schedules">Schedules</a>
+      <button className="row" onClick={() => void logout().then(() => go('login')).catch(() => setError('Could not complete logout.'))}>Log out</button>
+    </Page>;
+
+  if (!workspace) {
+    const workspaceStatus = error ? <>
       <p role="alert">{error}</p>
       <button onClick={() => { setError(''); setAttempt(attempt + 1); }}>Try again</button>
-      <button onClick={() => go('profile')}>Profile</button>
-    </> : <p role="status">Loading your workspace…</p>}
-    {route === 'profile' && <button onClick={() => void logout().catch(() => setError('Could not complete logout.'))}>Log out</button>}
-  </main>;
+    </> : <p role="status">Loading your workspace…</p>;
+
+    return <>
+      {route === 'profile' ? <>{profile}{error && <p role="alert">{error}</p>}</> : <Home devices={[]} workspaceStatus={workspaceStatus} />}
+      {navigation}
+    </>;
+  }
 
   const { devices, days } = workspace;
   const save = async (update: Partial<Workspace>, nextRoute?: string) => {
@@ -137,11 +150,7 @@ function Dashboard({ user, route }: { user: User; route: string }) {
     schedules: <Page title="Schedules">
       {data.days.map(d => <Toggle key={d} label={d} disabled={saving} on={days.includes(d)} flip={() => void save({ days: days.includes(d) ? days.filter(x => x !== d) : [...days, d] })} />)}
     </Page>,
-    profile: <Page title="My profile">
-      <p>{user.name || user.email}</p>
-      <a className="row" href="#schedules">Schedules</a>
-      <button className="row" onClick={() => void logout().then(() => go('login')).catch(() => setError('Could not complete logout.'))}>Log out</button>
-    </Page>,
+    profile,
   };
   const current = devices.find(d => 'device-' + d.id === route);
   return (<>
@@ -152,7 +161,7 @@ function Dashboard({ user, route }: { user: User; route: string }) {
       setAttempt(attempt + 1);
     }}>Reload workspace</button></p>}
     {current ? <Detail d={current} disabled={saving} flip={() => flip(current.id)} /> : screens[route] ?? screens.home}
-    <nav className="tabs">{[['home','Home'],['devices','Devices'],['alerts','Alerts'],['history','History'],['profile','Me']].map(([n,l]) => <a key={n} href={'#'+n} aria-current={(route===n)?'page':undefined}><img src={`/figma/${n==='profile'?'me':n}.svg`} width="24" height="24" alt="" />{l}</a>)}</nav>
+    {navigation}
   </>);
 }
 
