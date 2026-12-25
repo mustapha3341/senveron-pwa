@@ -1,0 +1,12 @@
+/login /index.html 200
+/signup /index.html 200
+/recover /index.html 200
+/reset-password /index.html 200
+/home /index.html 200
+/devices /index.html 200
+/devices/:deviceId /index.html 200
+/add /index.html 200
+/alerts /index.html 200
+/history /index.html 200
+/profile /index.html 200
+/schedules /index.html 200

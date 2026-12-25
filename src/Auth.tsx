@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { FormEvent, useState } from 'react';
 import { login, signup as register, requestPasswordRecovery, updateUser, type User } from '@netlify/identity';
 import './auth.css';
@@ -7,7 +8,7 @@ export function Welcome() {
     <div className="welcome2">
       <h1>Know<br />Where Your Power Goes</h1>
       <p>Track your electricity consumption and discover simple ways to save energy.</p>
-      <a className="cta" href="#signup">Get Started</a>
+      <Link className="cta" to="/signup">Get Started</Link>
     </div>
   );
 }
@@ -79,12 +80,12 @@ export function Auth({ signup, recovery, reset, onLogin }: {
       })}
       {signup
         ? <label className="agree"><input type="checkbox" required />I agree to the Terms & Conditions</label>
-        : !recovery && !reset && <a className="forgot" href="#recover">Forgotten Password?</a>}
+        : !recovery && !reset && <Link className="forgot" to="/recover">Forgotten Password?</Link>}
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <footer>
         <button className="cta" disabled={busy}>{signup ? 'Sign Up' : reset ? 'Update password' : recovery ? 'Send reset link' : 'Log In'}</button>
-        {(reset || recovery) ? <p><a href="#login">Back to login</a></p> : <p>{signup ? 'Already have an account? ' : 'Don’t have an account? '}<a href={signup ? '#login' : '#signup'}>{signup ? 'Log In' : 'Sign Up'}</a></p>}
+        {recovery ? <p><Link to="/login">Back to login</Link></p> : !reset && <p>{signup ? 'Already have an account? ' : 'Don’t have an account? '}<Link to={signup ? '/login' : '/signup'}>{signup ? 'Log In' : 'Sign Up'}</Link></p>}
       </footer>
     </form>
   );

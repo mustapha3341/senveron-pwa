@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import './devices.css';
 import type { Device } from './data';
 const img = (n: string, s = 24) => <img src={`/figma/${n}.svg`} width={s} height={s} alt="" />;
@@ -6,7 +7,7 @@ export function Row({ d, flip, disabled }: { d: Device; flip: () => void; disabl
   return (
     <div className={d.on ? 'device on' : 'device'}>
       {img('devices')}
-      <a href={'#device-' + d.id}><b>{d.name}</b><span><i />{d.on ? 'Online' : 'Offline'}</span><em>{d.on ? '466w' : '- w'}</em></a>
+      <Link to="/devices/$deviceId" params={{ deviceId: String(d.id) }}><b>{d.name}</b><span><i />{d.on ? 'Online' : 'Offline'}</span><em>{d.on ? '466w' : '- w'}</em></Link>
       <input className="sw" type="checkbox" role="switch" aria-label={d.name} checked={d.on} disabled={disabled} onChange={flip} />
     </div>
   );
@@ -16,7 +17,7 @@ export function Devices({ devices, rows }: { devices: Device[]; rows: JSX.Elemen
   const on = devices.filter(d => d.on).length;
   return (
     <div className="d">
-      <header><h1>Devices</h1><a className="add" href="#add" aria-label="Add a device">+</a></header>
+      <header><h1>Devices</h1><Link className="add" to="/add" aria-label="Add a device">+</Link></header>
       <section className="summary">
         <span className="circle">{img('devices')}</span>
         <div><h3>{devices.length} Devices</h3><p><b>{on}</b> online</p></div>
@@ -32,7 +33,7 @@ const stats = [['ENERGY', 'energy', '22', 'KwH'], ['POWER', 'power', '466', 'W']
 export function Detail({ d, flip, disabled }: { d: Device; flip: () => void; disabled: boolean }) {
   return (
     <div className="d">
-      <header><a className="circle back" href="#devices" aria-label="Back">{img('back')}</a><h1>{d.name}</h1><span className="dots">{img('dots')}</span></header>
+      <header><Link className="circle back" to="/devices" aria-label="Back">{img('back')}</Link><h1>{d.name}</h1><span className="dots">{img('dots')}</span></header>
       <section className="summary today">
         <span className="circle ring">{img('bolt')}</span>
         <div><small>Today’s Usage</small><p><strong>--</strong> kWh</p><small>5.2 kWh today</small></div>
@@ -45,9 +46,8 @@ export function Detail({ d, flip, disabled }: { d: Device; flip: () => void; dis
         <div className="plot"><ul>{['80 kW', '50 kW', '20 kW', '10 kW', '0 kW'].map(x => <li key={x}>{x}</li>)}</ul><img src="/figma/chart.svg" alt="Energy usage by year" /></div>
         <p>{[2016, 2017, 2018, 2019, 2020].map(y => <span key={y}>{y}</span>)}</p>
       </section>
-      {[['Schedules', '2 active schedules', '#schedules'], ['Device Information', 'Wifi', '#device-' + d.id]].map(([t, s, h]) => (
-        <a className="link" key={t} href={h}>{img('schedule')}<div><b>{t}</b><small>{s}</small></div>{img('next')}</a>
-      ))}
+      <Link className="link" to="/schedules">{img('schedule')}<div><b>Schedules</b><small>2 active schedules</small></div>{img('next')}</Link>
+      <Link className="link" to="/devices/$deviceId" params={{ deviceId: String(d.id) }}>{img('schedule')}<div><b>Device Information</b><small>Wifi</small></div>{img('next')}</Link>
     </div>
   );
 }
