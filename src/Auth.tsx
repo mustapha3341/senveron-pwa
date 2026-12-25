@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { login, signup as register, requestPasswordRecovery, updateUser, type User } from '@netlify/identity';
 import './auth.css';
 
 export function Welcome() {
@@ -16,20 +17,61 @@ const fields = {
   email: ['Email', 'email', 'myemail@gmail.com'], password: ['Password', 'password', '123456'],
 };
 
-export function Auth({ signup }: { signup?: boolean }) {
+export function Auth({ signup, recovery, reset, onLogin }: {
+  signup?: boolean;
+  recovery?: boolean;
+  reset?: boolean;
+  onLogin: (user: User) => void;
+}) {
   const [show, setShow] = useState(false);
-  const keys = (signup ? Object.keys(fields) : ['email', 'password']) as (keyof typeof fields)[];
-  const submit = (e: FormEvent) => { e.preventDefault(); location.hash = 'home'; };
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const keys = (signup ? Object.keys(fields) : reset ? ['password'] : recovery ? ['email'] : ['email', 'password']) as (keyof typeof fields)[];
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get('email') ?? '').trim();
+    const password = String(form.get('password') ?? '');
+    setBusy(true);
+    setError('');
+    setNotice('');
+
+    try {
+      if (recovery) {
+        await requestPasswordRecovery(email);
+        setNotice('If an account exists, check your email for a reset link.');
+      } else if (reset) {
+        onLogin(await updateUser({ password }));
+      } else if (signup) {
+        const user = await register(email, password, {
+          full_name: [form.get('first'), form.get('last')].join(' ').trim(),
+          phone: String(form.get('phone') ?? '').trim(),
+        });
+        if (user.confirmedAt) onLogin(user);
+        else setNotice('Check your email to confirm your account, then log in.');
+      } else {
+        onLogin(await login(email, password));
+      }
+    } catch {
+      setError(signup ? 'Could not create an account. Check your details or try logging in.'
+        : recovery ? 'Could not request a reset link. Try again later.'
+        : reset ? 'Could not update the password. Try again or request a new reset link.'
+        : 'Could not log in. Check your credentials and confirm your email.');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <form className="auth" onSubmit={submit}>
       <span className="brand"><img src="/figma/logo.png" alt="Senveron" /></span>
-      <h1>{signup ? 'Create Your Account' : 'Welcome Back'}</h1>
+      <h1>{signup ? 'Create Your Account' : reset ? 'Choose a new password' : recovery ? 'Reset your password' : 'Welcome Back'}</h1>
       {keys.map(k => {
         const [label, type, hint] = fields[k];
         return (
           <label key={k}>{label}
             <span className="field">
-              <input required type={k === 'password' && show ? 'text' : type} placeholder={hint} />
+              <input required name={k} maxLength={k === 'password' ? 72 : 254} minLength={k === 'password' && (signup || reset) ? 8 : undefined} autoComplete={k === 'password' ? (signup || reset ? 'new-password' : 'current-password') : undefined} type={k === 'password' && show ? 'text' : type} placeholder={hint} />
               {k === 'password' && <button type="button" aria-label="Show password" aria-pressed={show} onClick={() => setShow(!show)}><img src="/figma/eye.svg" alt="" /></button>}
             </span>
           </label>
@@ -37,10 +79,12 @@ export function Auth({ signup }: { signup?: boolean }) {
       })}
       {signup
         ? <label className="agree"><input type="checkbox" required />I agree to the Terms & Conditions</label>
-        : <span className="forgot">Forgotten Password?</span>}
+        : !recovery && !reset && <a className="forgot" href="#recover">Forgotten Password?</a>}
+      {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
       <footer>
-        <button className="cta">{signup ? 'Sign Up' : 'Log In'}</button>
-        <p>{signup ? 'Already have an account? ' : 'Don’t have an account? '}<a href={signup ? '#login' : '#signup'}>{signup ? 'Log In' : 'Sign Up'}</a></p>
+        <button className="cta" disabled={busy}>{signup ? 'Sign Up' : reset ? 'Update password' : recovery ? 'Send reset link' : 'Log In'}</button>
+        {(reset || recovery) ? <p><a href="#login">Back to login</a></p> : <p>{signup ? 'Already have an account? ' : 'Don’t have an account? '}<a href={signup ? '#login' : '#signup'}>{signup ? 'Log In' : 'Sign Up'}</a></p>}
       </footer>
     </form>
   );
