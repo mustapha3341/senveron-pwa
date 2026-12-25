@@ -1,13 +1,13 @@
 import './devices.css';
-export type Device = { id: number; name: string; on: boolean };
+import type { Device } from './data';
 const img = (n: string, s = 24) => <img src={`/figma/${n}.svg`} width={s} height={s} alt="" />;
 
-export function Row({ d, flip }: { d: Device; flip: () => void }) {
+export function Row({ d, flip, disabled }: { d: Device; flip: () => void; disabled: boolean }) {
   return (
     <div className={d.on ? 'device on' : 'device'}>
       {img('devices')}
       <a href={'#device-' + d.id}><b>{d.name}</b><span><i />{d.on ? 'Online' : 'Offline'}</span><em>{d.on ? '466w' : '- w'}</em></a>
-      <input className="sw" type="checkbox" role="switch" aria-label={d.name} checked={d.on} onChange={flip} />
+      <input className="sw" type="checkbox" role="switch" aria-label={d.name} checked={d.on} disabled={disabled} onChange={flip} />
     </div>
   );
 }
@@ -29,14 +29,14 @@ export function Devices({ devices, rows }: { devices: Device[]; rows: JSX.Elemen
 
 const stats = [['ENERGY', 'energy', '22', 'KwH'], ['POWER', 'power', '466', 'W'], ['CURRENT', 'current', '2.03', 'A'], ['VOLATAGE', 'voltage', '229.7', 'V']];
 
-export function Detail({ d, flip }: { d: Device; flip: () => void }) {
+export function Detail({ d, flip, disabled }: { d: Device; flip: () => void; disabled: boolean }) {
   return (
     <div className="d">
       <header><a className="circle back" href="#devices" aria-label="Back">{img('back')}</a><h1>{d.name}</h1><span className="dots">{img('dots')}</span></header>
       <section className="summary today">
         <span className="circle ring">{img('bolt')}</span>
         <div><small>Today’s Usage</small><p><strong>--</strong> kWh</p><small>5.2 kWh today</small></div>
-        <div className="state"><b>{d.on ? 'Online' : 'Offline'}</b><input className="sw" type="checkbox" role="switch" aria-label={d.name} checked={d.on} onChange={flip} /></div>
+        <div className="state"><b>{d.on ? 'Online' : 'Offline'}</b><input className="sw" type="checkbox" role="switch" aria-label={d.name} checked={d.on} disabled={disabled} onChange={flip} /></div>
       </section>
       <h2>Overview</h2>
       <div className="grid">{stats.map(([l, i, v, u]) => <div key={i}><small>{l}</small><p>{img(i)}<span>{v} <em>{u}</em></span></p></div>)}</div>
