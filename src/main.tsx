@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { createRoot } from 'react-dom/client';
 import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useNavigate } from '@tanstack/react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -115,7 +114,7 @@ async function start() {
 }
 
 void start();
-=======
+
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useNavigate, useParams } from '@tanstack/react-router';
@@ -201,5 +200,5 @@ const router = createRouter({
 
 // Handles email confirmation links before the first route loads.
 handleAuthCallback().catch(console.error).finally(() => createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />));
->>>>>>> 665de2f (add router,forms and netlify)
+
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js');
